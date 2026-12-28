@@ -107,7 +107,8 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
 .sym{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
 .lever{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .dot{fill:var(--ink)}
-.fieldw{fill:none;stroke:var(--muted);stroke-width:1.5}
+.fieldw{fill:none;stroke:var(--c);stroke-width:1.5}
+.fieldw[data-src="off"]{stroke:var(--muted)}
 .stub{fill:none;stroke:var(--off);stroke-width:1.5;stroke-dasharray:3 4}
 .stubbox{fill:var(--panel);stroke:var(--off);stroke-dasharray:3 3}
 </style>
@@ -195,7 +196,7 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
     <h2>Worth remembering</h2>
     <ul>
       <li>Do not switch the batteries off in flight. The alternators are self-exciting and need battery voltage for their field.</li>
-      <li>ALT 1 needs BAT 1 on to start; its field breaker is on A/C BUS 1. ALT 2 needs BAT 1 or BAT 2; its field breaker is on ESS BUS 2.</li>
+      <li>ALT 1 needs BAT 1 on to start; its field breaker is on A/C BUS 1. ALT 2 needs BAT 1 or BAT 2; its field breaker is on ESS BUS 2. A running alternator feeds its own field, so on this page it stays online when the batteries are switched off afterwards.</li>
       <li>ALT 1 can carry everything. ALT 2 can carry everything except Main Distribution Bus 1.</li>
       <li>Flaps are on the NON ESS BUS and the fuel pump is on MAIN BUS 2. On BAT 2 alone you have neither.</li>
       <li>Ground check: with only BAT 2 on, only ESS BUS 1 and ESS BUS 2 should be live. Anything else powered means the isolation diode has failed.</li>
@@ -213,6 +214,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('schematic');
 const S = {bat2:true, bat1:true, alt1:true, alt2:true, av:true, ll:true};   // switch positions
 const F = {alt1:false, alt2:false, bat1:false, bat2:false};                             // failed sources
+const R = {alt1:true, alt2:true};                                                       // alternators that are running
 
 const SWITCHES = [['bat2','BAT 2'],['bat1','BAT 1'],['alt1','ALT 1'],['alt2','ALT 2'],['av','AVIONICS'],['ll','LAND']];
 const FAILS = [['alt1','ALT 1 fails'],['alt2','ALT 2 fails'],['bat1','BAT 1 fails'],['bat2','BAT 2 fails']];
@@ -278,7 +280,7 @@ el('text', {x:1188, y:655, class:'framelabel'}, 'CIRCUIT BREAKER PANEL · LEFT S
 
 wire('w_alt1', [[120,86],[120,204]]);
 wire('w_bat1', [[300,84],[300,112]]);
-wire('w_bat1', [[300,128],[300,204]]);
+wire('w_bat1b', [[300,128],[300,204]]);
 wire('w_alt2', [[908,86],[908,204]]);
 wire('link', [[436,204],[436,170],[760,170],[760,204]]);
 wire('e1', [[456,215],[512,215],[512,320]]);
@@ -330,8 +332,9 @@ const FIELDS = [
   ['alt2', 908, 'ALT 2 relay: field power', '5 A ALT 2 breaker, ESS BUS 2', 'M652 632 L652 670 L1210 670 L1210 5 L810 5 L810 62 L824 62', 658, 'ALT 2 field supply'],
 ];
 for (const [key, x, l1, l2, route, lx, ltext] of FIELDS) {
-  el('path', {d:route, class:'fieldw'});
-  el('path', {d:`M${x-84} 62 L${x-56} 62 M${x-40} 62 L${x-24} 62`, class:'fieldw'});
+  el('path', {d:route, class:'fieldw', 'data-node':'f_' + key});
+  el('path', {d:`M${x-84} 62 L${x-56} 62`, class:'fieldw', 'data-node':'f_' + key});
+  el('path', {d:`M${x-40} 62 L${x-24} 62`, class:'fieldw', 'data-node':'g_' + key});
   contact(key, x-48, 62, true);
   el('text', {x:x-90, y:19, class:'cap'}, l1);
   el('text', {x:x-90, y:32, class:'cap'}, l2);
@@ -383,23 +386,26 @@ for (const b of BUSES) {
 
 // ---- state ----
 function compute(){
-  const a1 = S.alt1 && !F.alt1 && S.bat1;                 // ALT 1 field needs BAT 1
-  const a2 = S.alt2 && !F.alt2 && (S.bat1 || S.bat2);     // ALT 2 field needs BAT 1 or BAT 2
   const b1 = S.bat1 && !F.bat1;                // BAT 1 on line and healthy
+  const b2 = S.bat2 && !F.bat2;                // BAT 2 on line and healthy
+  // An alternator needs field power to start; once running it feeds its own field.
+  const a1 = S.alt1 && !F.alt1 && (R.alt1 || b1);               // field from A/C BUS 1
+  const a2 = S.alt2 && !F.alt2 && (R.alt2 || b1 || b2 || a1);   // field from ESS BUS 2
+  R.alt1 = a1; R.alt2 = a2;
   const m1 = a1 ? 'a1' : b1 ? 'b1' : 'off';
   const m2 = a2 ? 'a2' : m1;                   // via 80 A fuse + isolation diode
-  const b2 = S.bat2 && !F.bat2;                // BAT 2 on line and healthy
   const ess = (m1 === 'a1' && m2 === 'a2') ? 'both' : m2 === 'a2' ? 'a2' : m1 !== 'off' ? m1 : b2 ? 'b2' : 'off';
   const altFed = ['a1','a2','both'].includes(ess);
   const st = {
     alt1: a1 ? 'a1' : 'off', w_alt1: a1 ? 'a1' : 'off',
     alt2: a2 ? 'a2' : 'off', w_alt2: a2 ? 'a2' : 'off',
-    bat1: b1 ? 'b1' : 'off', w_bat1: !b1 ? 'off' : a1 ? 'a1' : 'b1',
+    bat1: b1 ? 'b1' : 'off', w_bat1: !b1 ? 'off' : a1 ? 'a1' : 'b1', w_bat1b: m1,
+    f_alt1: m1, g_alt1: S.alt1 ? m1 : 'off', f_alt2: ess, g_alt2: S.alt2 ? ess : 'off',   // field supply, before and after the ALT relay
     m1, m2, ess,
     link: (!a2 && m1 !== 'off') ? m1 : 'off',
     e1: (m1 === 'b1' && a2) ? 'off' : m1,
     e2: m2,
-    e3: !S.bat1 ? 'off' : (m1 === 'b1' && a2) ? 'off' : m1,   // BAT 1 relay output direct to ESS
+    e3: (m1 === 'b1' && a2) ? 'off' : m1,   // BAT 1 relay output direct to ESS
     lt: S.ll ? m1 : 'off', ac1:m1, ac2:m1, m3:m1, es1:ess, es2:ess, mb1:m2, mb2:m2, ne:m2,
     av: S.av ? m2 : 'off',
     bat2: b2 ? 'b2' : 'off', w_bat2: !b2 ? 'off' : altFed ? ess : 'b2',
@@ -410,7 +416,7 @@ function compute(){
 function update(){
   const c = compute(), st = c.st;
   const mode = {bat1: c.b1 && c.a1 ? 'chg' : '', bat2: c.b2 && c.altFed ? 'chg' : ''};
-  const dir = {w_bat1: mode.bat1 ? 'rev' : '', w_bat2: mode.bat2 ? 'rev' : ''};
+  const dir = {w_bat1: mode.bat1 ? 'rev' : '', w_bat1b: mode.bat1 ? 'rev' : '', w_bat2: mode.bat2 ? 'rev' : ''};
   svg.querySelectorAll('[data-node]').forEach(e => {
     const n = e.dataset.node;
     e.dataset.src = st[n];
@@ -450,8 +456,10 @@ function update(){
   if (!S.av && c.m2 !== 'off') L.push('AVIONICS switch off: the avionics bus (audio panel, transponder, traffic, data link, DME/ADF) is unpowered.');
   if (F.bat1) L.push('BAT 1 has failed. If both alternators are lost as well, only BAT 2 remains, and it reaches the essential buses only.');
   if (!S.ll && c.m1 !== 'off') L.push('LAND switch off: the relay in the MCU is open.');
-  if (S.alt1 && !F.alt1 && !S.bat1) L.push('ALT 1 is switched on but can not start: its field needs BAT 1.');
-  if (S.alt2 && !F.alt2 && !S.bat1 && !S.bat2) L.push('ALT 2 is switched on but can not start: its field needs BAT 1 or BAT 2.');
+  if (S.alt1 && !F.alt1 && !c.a1) L.push('ALT 1 is switched on but can not start: its field needs BAT 1.');
+  if (S.alt2 && !F.alt2 && !c.a2) L.push('ALT 2 is switched on but can not start: its field needs BAT 1 or BAT 2.');
+  if (c.a1 && !c.b1) L.push('ALT 1 keeps running without BAT 1: it feeds its own field through A/C BUS 1. Once it stops it can not be restarted without BAT 1.');
+  if (c.a2 && !c.a1 && !c.b1 && !c.b2) L.push('ALT 2 keeps running without a battery: it feeds its own field through ESS BUS 2. Once it stops it can not be restarted without a battery.');
   document.getElementById('story').replaceChildren(...L.map(t => Object.assign(document.createElement('li'), {textContent:t})));
 
   // CAS
@@ -500,13 +508,13 @@ for (const [k, label] of FAILS) {
 }
 const rs = document.createElement('button');
 rs.type = 'button'; rs.className = 'chip'; rs.id = 'reset'; rs.textContent = 'Reset to normal flight';
-rs.addEventListener('click', () => { for (const k in S) S[k] = true; for (const k in F) F[k] = false; update(); });
+rs.addEventListener('click', () => { for (const k in S) S[k] = true; for (const k in F) F[k] = false; R.alt1 = R.alt2 = true; update(); });
 pr.appendChild(rs);
 
 update();
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({S, F}));
-hot?.ready?.(d => { if (d?.S) { Object.assign(S, d.S); Object.assign(F, d.F || {}); update(); } });
+hot?.snapshot(() => ({S, F, R}));
+hot?.ready?.(d => { if (d?.S) { Object.assign(S, d.S); Object.assign(F, d.F || {}); Object.assign(R, d.R || {}); update(); } });
 </script>
 </body>
 </html>
