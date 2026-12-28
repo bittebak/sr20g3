@@ -102,6 +102,11 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
 .key svg{width:26px;height:16px;min-width:0;display:inline-block}
 .volt{fill:var(--c);font-family:var(--mono);font-size:11px;font-weight:500}
 .volt[data-src="off"]{fill:var(--muted)}
+.volt[data-hi]{fill:var(--warning);font-weight:700}
+.vr{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.vr[data-fail]{fill:var(--warning);stroke:var(--warning)}
+.vrt{fill:var(--muted);font-size:9.5px;font-weight:600;text-anchor:middle}
+.vrt[data-fail]{fill:var(--panel)}
 .frame{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:6 5}
 .framelabel{fill:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-anchor:end}
 .sym{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
@@ -145,6 +150,7 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
   <div class="legend key" aria-label="Symbols">
     <span><svg viewBox="0 0 26 16" aria-hidden="true"><line x1="0" y1="8" x2="26" y2="8" class="lever"/><rect x="4" y="3" width="18" height="10" rx="4" class="sym fuse"/></svg>MCU fuse: on the firewall, can not be reset</span>
     <span><svg viewBox="0 0 26 16" aria-hidden="true"><circle cx="13" cy="8" r="5" class="cb"/></svg>Circuit breaker on the panel: can be reset</span>
+    <span><svg viewBox="0 0 26 16" aria-hidden="true"><rect x="2" y="1" width="22" height="14" rx="2" class="vr"/><text x="13" y="11.5" class="vrt">VR</text></svg>Voltage regulator, inside the MCU</span>
     <span><svg viewBox="0 0 26 16" aria-hidden="true"><line x1="0" y1="8" x2="26" y2="8" class="lever"/><polygon points="7,1 7,15 19,8" class="sym"/><line x1="19" y1="1" x2="19" y2="15" class="lever"/></svg>Diode, one-way</span>
     <span><svg viewBox="0 0 26 16" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="4" class="lever"/><circle cx="5" cy="12" r="2.6" class="dot"/><circle cx="21" cy="12" r="2.6" class="dot"/></svg>Relay or switch contact</span>
   </div>
@@ -197,6 +203,7 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
     <ul>
       <li>Do not switch the batteries off in flight. The alternators are self-exciting and need battery voltage for their field.</li>
       <li>ALT 1 needs BAT 1 on to start; its field breaker is on A/C BUS 1. ALT 2 needs BAT 1 or BAT 2; its field breaker is on ESS BUS 2. A running alternator feeds its own field, so on this page it stays online when the batteries are switched off afterwards.</li>
+      <li>Each alternator has its own voltage regulator in the MCU (ALT 1 28 V, ALT 2 28.75 V). A failed regulator shows as bus voltage above 32 V: M BUS 1 Warning for ALT 1 (high M1, M2 and ESS), M BUS 2 Warning for ALT 2 (high M2 and ESS). Switch that alternator off and do not reset it.</li>
       <li>ALT 1 can carry everything. ALT 2 can carry everything except Main Distribution Bus 1.</li>
       <li>Flaps are on the NON ESS BUS and the fuel pump is on MAIN BUS 2. On BAT 2 alone you have neither.</li>
       <li>Ground check: with only BAT 2 on, only ESS BUS 1 and ESS BUS 2 should be live. Anything else powered means the isolation diode has failed.</li>
@@ -213,11 +220,11 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
 const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('schematic');
 const S = {bat2:true, bat1:true, alt1:true, alt2:true, av:true, ll:true};   // switch positions
-const F = {alt1:false, alt2:false, bat1:false, bat2:false};                             // failed sources
+const F = {alt1:false, alt2:false, bat1:false, bat2:false, vr1:false, vr2:false};                             // failed sources
 const R = {alt1:true, alt2:true};                                                       // alternators that are running
 
 const SWITCHES = [['bat2','BAT 2'],['bat1','BAT 1'],['alt1','ALT 1'],['alt2','ALT 2'],['av','AVIONICS'],['ll','LAND']];
-const FAILS = [['alt1','ALT 1 fails'],['alt2','ALT 2 fails'],['bat1','BAT 1 fails'],['bat2','BAT 2 fails']];
+const FAILS = [['alt1','ALT 1 fails'],['alt2','ALT 2 fails'],['bat1','BAT 1 fails'],['bat2','BAT 2 fails'],['vr1','ALT 1 volt reg fails'],['vr2','ALT 2 volt reg fails']];
 
 // Circuit breaker panel buses, left to right. feed = distribution bus node.
 const TOP = 478, W = 104, H = 154;
@@ -327,15 +334,17 @@ contact('ll', 92, 330, false);
 el('text', {x:106, y:327, class:'cap'}, 'LAND');
 el('text', {x:106, y:340, class:'cap'}, 'switch + relay');
 // alternator field circuits: breaker on a panel bus -> ALT relay (ALT switch) -> voltage regulator -> field
+const VR = {};
 const FIELDS = [
   ['alt1', 120, 'ALT 1 relay: field power', '5 A ALT 1 breaker, A/C BUS 1', 'M204 632 L204 670 L14 670 L14 62 L36 62', 210, 'ALT 1 field supply'],
   ['alt2', 908, 'ALT 2 relay: field power', '5 A ALT 2 breaker, ESS BUS 2', 'M652 632 L652 670 L1210 670 L1210 5 L810 5 L810 62 L824 62', 658, 'ALT 2 field supply'],
 ];
 for (const [key, x, l1, l2, route, lx, ltext] of FIELDS) {
   el('path', {d:route, class:'fieldw', 'data-node':'f_' + key});
-  el('path', {d:`M${x-84} 62 L${x-56} 62`, class:'fieldw', 'data-node':'f_' + key});
-  el('path', {d:`M${x-40} 62 L${x-24} 62`, class:'fieldw', 'data-node':'g_' + key});
-  contact(key, x-48, 62, true);
+  el('path', {d:`M${x-84} 62 L${x-72} 62`, class:'fieldw', 'data-node':'f_' + key});
+  el('path', {d:`M${x-56} 62 L${x-48} 62`, class:'fieldw', 'data-node':'g_' + key});
+  contact(key, x-64, 62, true);
+  VR[key] = [el('rect', {x:x-48, y:54, width:24, height:16, rx:2, class:'vr'}), el('text', {x:x-36, y:65.5, class:'vrt'}, 'VR')];
   el('text', {x:x-90, y:19, class:'cap'}, l1);
   el('text', {x:x-90, y:32, class:'cap'}, l2);
 }
@@ -392,9 +401,11 @@ function compute(){
   const a1 = S.alt1 && !F.alt1 && (R.alt1 || b1);               // field from A/C BUS 1
   const a2 = S.alt2 && !F.alt2 && (R.alt2 || b1 || b2 || a1);   // field from ESS BUS 2
   R.alt1 = a1; R.alt2 = a2;
+  const hi1 = a1 && F.vr1, hi2 = a2 && F.vr2;  // failed regulator: alternator output above 32 V
   const m1 = a1 ? 'a1' : b1 ? 'b1' : 'off';
-  const m2 = a2 ? 'a2' : m1;                   // via 80 A fuse + isolation diode
-  const ess = (m1 === 'a1' && m2 === 'a2') ? 'both' : m2 === 'a2' ? 'a2' : m1 !== 'off' ? m1 : b2 ? 'b2' : 'off';
+  // The higher voltage wins: an overvolting ALT 1 pushes through the bus tie and takes Main Distribution Bus 2.
+  const m2 = (a2 && !(hi1 && !hi2)) ? 'a2' : m1;   // via 80 A fuse + isolation diode
+  const ess = (m1 === 'a1' && m2 === 'a2' && !hi2) ? 'both' : m2 === 'a2' ? 'a2' : m1 !== 'off' ? m1 : b2 ? 'b2' : 'off';
   const altFed = ['a1','a2','both'].includes(ess);
   const st = {
     alt1: a1 ? 'a1' : 'off', w_alt1: a1 ? 'a1' : 'off',
@@ -402,15 +413,15 @@ function compute(){
     bat1: b1 ? 'b1' : 'off', w_bat1: !b1 ? 'off' : a1 ? 'a1' : 'b1', w_bat1b: m1,
     f_alt1: m1, g_alt1: S.alt1 ? m1 : 'off', f_alt2: ess, g_alt2: S.alt2 ? ess : 'off',   // field supply, before and after the ALT relay
     m1, m2, ess,
-    link: (!a2 && m1 !== 'off') ? m1 : 'off',
-    e1: (m1 === 'b1' && a2) ? 'off' : m1,
+    link: (m2 !== 'a2' && m1 !== 'off') ? m1 : 'off',
+    e1: ((m1 === 'b1' && a2) || (hi2 && !hi1)) ? 'off' : m1,
     e2: m2,
-    e3: (m1 === 'b1' && a2) ? 'off' : m1,   // BAT 1 relay output direct to ESS
+    e3: ((m1 === 'b1' && a2) || (hi2 && !hi1)) ? 'off' : m1,   // BAT 1 relay output direct to ESS
     lt: S.ll ? m1 : 'off', ac1:m1, ac2:m1, m3:m1, es1:ess, es2:ess, mb1:m2, mb2:m2, ne:m2,
     av: S.av ? m2 : 'off',
     bat2: b2 ? 'b2' : 'off', w_bat2: !b2 ? 'off' : altFed ? ess : 'b2',
   };
-  return {a1, a2, b1, b2, m1, m2, ess, altFed, st};
+  return {a1, a2, b1, b2, m1, m2, ess, altFed, st, hi1, hi2, hiM1: hi1, hiM2: hi1 || hi2, hiEss: hi1 || hi2};
 }
 
 function update(){
@@ -430,12 +441,19 @@ function update(){
   sBat1.textContent = F.bat1 ? 'failed' : !S.bat1 ? 'off' : c.a1 ? 'charging' : 'discharging';
   sBat2.textContent = F.bat2 ? 'failed' : !S.bat2 ? 'off' : c.altFed ? 'charging' : 'discharging';
   const volts = {a1:'≈ 28 V', a2:'≈ 28.75 V', both:'≈ 28 V', b1:'≈ 24 V, falling', b2:'≈ 24 V, falling', off:'0 V'};
-  vM1.textContent = 'M1 ' + volts[c.m1];
-  vM2.textContent = 'M2 ' + (c.m2 === 'a1' ? '≈ 28 V' : volts[c.m2]);
-  vEss.textContent = 'ESS ' + volts[c.ess];
+  vM1.textContent = 'M1 ' + (c.hiM1 ? '> 32 V' : volts[c.m1]);
+  vM2.textContent = 'M2 ' + (c.hiM2 ? '> 32 V' : c.m2 === 'a1' ? '≈ 28 V' : volts[c.m2]);
+  vEss.textContent = 'ESS ' + (c.hiEss ? '> 32 V' : volts[c.ess]);
+  for (const [e, h] of [[vM1, c.hiM1], [vM2, c.hiM2], [vEss, c.hiEss]]) e.toggleAttribute('data-hi', h);
+  for (const [k, f] of [['alt1', F.vr1], ['alt2', F.vr2]]) VR[k].forEach(e => e.toggleAttribute('data-fail', f));
 
   // what is happening
   const L = [];
+  if (c.hi1) L.push('The ALT 1 voltage regulator has failed: ALT 1 output is no longer held at 28 V. The excess voltage reaches Main Distribution Bus 1, passes the isolation diode to Main Distribution Bus 2 and reaches the essential buses.');
+  if (c.hi2) L.push('The ALT 2 voltage regulator has failed: ALT 2 output is no longer held at 28.75 V. The excess voltage reaches Main Distribution Bus 2 and the essential buses.' + (c.hi1 ? '' : ' The isolation diode keeps it off Main Distribution Bus 1.'));
+  if (c.hi1 || c.hi2) L.push('The batteries on line are being overcharged. Switching the affected alternator off removes the overvoltage.');
+  if (F.vr1 && !c.a1) L.push('The ALT 1 voltage regulator has failed, but ALT 1 is off line, so nothing shows.');
+  if (F.vr2 && !c.a2) L.push('The ALT 2 voltage regulator has failed, but ALT 2 is off line, so nothing shows.');
   const mdb1 = 'A/C BUS 1 and 2, MAIN BUS 3 and the landing light';
   const mdb2 = 'MAIN BUS 1, MAIN BUS 2 and the NON ESS BUS';
   if (c.m1 === 'a1') L.push(`ALT 1 carries Main Distribution Bus 1 (${mdb1}) and charges BAT 1.`);
@@ -465,6 +483,9 @@ function update(){
   // CAS
   const cas = [];
   if (c.ess !== 'off') {
+    if (c.hiM1) cas.push(['M BUS 1','w']);
+    if (c.hiM2) cas.push(['M BUS 2','w']);
+    if (c.hiEss) cas.push(['ESS BUS','w']);
     if (!c.a1) cas.push(['ALT 1','c']);
     if (!c.a2) cas.push(['ALT 2','c']);
     if (c.m1 !== 'a1') cas.push(['M BUS 1','c']);
@@ -477,6 +498,8 @@ function update(){
 
   let p;
   if (c.ess === 'off') p = 'All sources are off. Nothing is powered.';
+  else if (c.hi1) p = 'M BUS 1 Warning (POH 3-23): cycle the ALT 1 master switch and check M1. If M1 is still above 32 V: ALT 1 off, then run the ALT 1 Caution (Failure) checklist. Do not reset the alternator. On this page the regulator stays failed, so cycling does not help: switch ALT 1 off.';
+  else if (c.hi2) p = 'M BUS 2 Warning (POH 3-24): check M1 first; if M1 is above 32 V, run the M BUS 1 Warning checklist. Otherwise cycle the ALT 2 master switch and check M2. If M2 stays above 32 V: ALT 2 off, then run the ALT 2 Caution (Failure) checklist. Do not reset the alternator. On this page the regulator stays failed, so cycling does not help: switch ALT 2 off.';
   else if (!c.a1 && !c.a2) p = 'In flight this is the ESS BUS Warning case (POH 3-25): run the ALT 1 and ALT 2 failure checklists. If neither alternator comes back, reduce loads (air conditioning, landing light, pitot heat, cabin fan, nav and strobe lights, audio panel, COM 2) and land as soon as practical. Flaps and landing light may be unavailable on landing. On the ground this is the normal picture before engine start.';
   else if (!c.a1) p = 'ALT 1 Caution (POH 3A-12): check and set the ALT 1 breaker, cycle the ALT 1 switch. If it does not reset: ALT 1 off, then shed air conditioning, landing light, yaw servo and anything on the 12 V outlet to preserve BAT 1. Continue, avoiding IMC or night flight as able.';
   else if (!c.a2) p = 'ALT 2 Caution (POH 3A-13): check and set the ALT 2 breaker, cycle the ALT 2 switch. If it does not reset: ALT 2 off. Continue, avoiding IMC or night flight as able. No other unusual indications are expected, because ALT 1 picks up all loads.';
