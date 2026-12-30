@@ -38,7 +38,7 @@ main{max-width:1760px;margin:0 auto;padding:28px 20px 56px;display:flex;flex-dir
 .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
 h1{font-family:var(--display);font-size:34px;line-height:1.1;margin:4px 0 0;text-wrap:balance}
 h2{font-family:var(--display);font-size:19px;margin:0 0 10px;text-wrap:balance}
-.lede{margin:0;color:var(--muted)}
+.lede{margin:6px 0 0;color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 .controls{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:flex-start}
 .swgroups{display:flex;flex-wrap:nowrap;gap:16px 14px;overflow-x:auto}
@@ -57,6 +57,25 @@ svg.ic{width:18px;height:18px;min-width:0;flex:none;fill:none;stroke:currentColo
 .q{flex:none;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:600;line-height:1}
 .q:hover{border-color:var(--muted)}
 .q[aria-expanded="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.verlink{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.verlink:hover{color:var(--ink)}
+.refs table{width:100%;border-collapse:collapse;font-size:14px}
+.refs th{text-align:left;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 14px 6px 0}
+.refs td{vertical-align:top;padding:7px 14px 7px 0;border-top:1px solid var(--line)}
+.refs td.doc{width:36%;color:var(--muted)}
+.refs td.doc b{color:var(--ink);font-weight:600}
+.refs td.where{width:22%;white-space:nowrap}
+.refs table{min-width:680px}
+.refs .notes{max-width:none;margin:12px 0 0;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.refs .notes b{color:var(--ink);font-weight:600}
+.refs a{color:inherit}
+.refs .small{max-width:none;margin:10px 0 0}
+.refs .tw{overflow-x:auto}
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--muted);border-radius:10px;padding:16px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{font-family:var(--display);font-size:16px;margin:16px 0 6px}
+dialog h3 small{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:8px}
+dialog ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
 .pop{position:absolute;z-index:10;width:min(320px,calc(100vw - 16px));background:var(--panel);border:1px solid var(--muted);border-radius:8px;padding:10px 14px 12px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:14px;line-height:1.45}
 .pop b{display:block;margin-bottom:3px}
 .pop p{margin:0;color:var(--muted)}
@@ -190,8 +209,9 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
 <body>
 <main>
 <header>
-  <p class="eyebrow">PH-CRU · Cirrus SR20 · serial 2023 · Perspective · version 2.1</p>
+  <p class="eyebrow">PH-CRU · Cirrus SR20 · serial 2023 · Perspective · <button type="button" class="verlink" id="history-open" aria-haspopup="dialog">version 2.1</button></p>
   <h1>Electrical system</h1>
+  <p class="lede">A 28 VDC, negative-ground system with two alternators and two batteries. The Master Control Unit holds three distribution buses, which feed the buses on the circuit breaker panel. Flip a switch or fail a source to see who powers what.</p>
 </header>
 
 <div class="stage" id="stage">
@@ -255,8 +275,6 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
 </div>
 </div>
 
-<p class="lede">A 28 VDC, negative-ground system with two alternators and two batteries. The Master Control Unit holds three distribution buses, which feed the buses on the circuit breaker panel. Flip a switch or fail a source to see who powers what.</p>
-
 <div class="cols">
   <section class="card" aria-live="polite">
     <h2>What is happening</h2>
@@ -303,7 +321,7 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
   <section class="card">
     <h2>Worth remembering</h2>
     <ul>
-      <li>Do not switch the batteries off in flight. The alternators are self-exciting and need battery voltage for their field.</li>
+      <li>The batteries should not be switched off in flight (POH Section 7). The alternators are self-exciting but need battery voltage for field excitation to start up, so an alternator that drops off line with the batteries off can not be restarted. Emergency procedures such as Cabin Fire In Flight override this.</li>
       <li>ALT 1 needs BAT 1 on to start; its field breaker is on A/C BUS 1. ALT 2 needs BAT 1 or BAT 2; its field breaker is on ESS BUS 2. A running alternator feeds its own field, so on this page it stays online when the batteries are switched off afterwards.</li>
       <li>Each alternator has its own voltage regulator in the MCU (ALT 1 28 V, ALT 2 28.75 V). A failed regulator shows as bus voltage above 32 V: M BUS 1 Warning for ALT 1 (high M1, M2 and ESS), M BUS 2 Warning for ALT 2 (high M2 and ESS). Switch that alternator off and do not reset it.</li>
       <li>BATT 1 does not mean the battery is low. It means BAT 1 is being drained although ALT 1 is working, measured as current at BAT 1 (the caution range is -5 A and below). There is no battery-low alert and no BATT 2 alert: a weak battery shows through the bus voltages.</li>
@@ -316,8 +334,60 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
   </section>
 </div>
 
+<section class="card refs" id="references">
+  <h2>Document references</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Document</th><th>Reference</th><th>Used for</th></tr></thead>
+    <tbody>
+    <tr><td class="doc" rowspan="6"><b>Pilot's Operating Handbook and EASA Approved Airplane Flight Manual, Cirrus SR20</b>, airplanes registered in Europe, serials 2016 and subsequent with Cirrus Perspective avionics.<br>P/N 11934-004E, Reissue A, Revision A1, 27 January 2016, with Temporary Changes TPOH 15-14R2, 15-32R2 and 25-02.<br>Approved document. PH-CRU is serial 2023.</td><td class="where">Section 7, Figure 7-11, page 7-53</td><td>Electrical system schematic, sheet 1 of 2, serials 2016 thru 2240: sources, relays, fuses, breakers and buses.</td></tr>
+    <tr><td class="where">Section 7, pages 7-52 to 7-62</td><td>System description, batteries and their location, master switches, alternator field supply, annunciations.</td></tr>
+    <tr><td class="where">Section 3, pages 3-23 to 3-25</td><td>Emergency procedures: M BUS 1, M BUS 2 and ESS BUS Warning (high or low bus voltage).</td></tr>
+    <tr><td class="where">Section 3A, pages 3A-11 to 3A-13</td><td>Abnormal procedures: ALT 1, ALT 2, BATT 1, M BUS 1, M BUS 2 Caution.</td></tr>
+    <tr><td class="where">Section 2, page 2-9</td><td>Battery 1 current limits (BATT 1 caution range).</td></tr>
+    <tr><td class="where">Section 7, Figure 7-11, page 7-54</td><td>Not used: sheet 2 of the figure, for serials 2241 and subsequent. It does not apply to serial 2023.</td></tr>
+    <tr><td class="doc"><b>Cirrus SR20/SR22/SR22T Integrated Avionics System Cockpit Reference Guide</b> (Cirrus Perspective by Garmin).<br>Garmin P/N 190-00821-05 Rev. A, system software 0764.08.</td><td class="where">Annunciations &amp; Alerts</td><td>G1000 annunciator: alert names, texts and levels.</td></tr>
+    <tr><td class="doc"><b>Cirrus SR2x Integrated Avionics System Pilot's Guide</b> (Cirrus Perspective by Garmin).<br>Garmin P/N 190-00820-12 Rev. B, system software 0764.36 or later.</td><td class="where">Annunciations and alerts</td><td>G1000 annunciator behaviour: new alerts above the white line, the flashing softkey, the Alerts Window. The software version installed in PH-CRU has not been checked against these two guides.</td></tr>
+    <tr><td class="doc"><b>SR20 Airplane Maintenance Manual</b>, chapter 24-30, page dated 15 December 2014.<br>Uncontrolled third-party copy (<a href="https://www.manualslib.com/manual/1573568/Cirrus-Sr20.html?page=20" rel="noopener">manualslib.com</a>); revision status unknown.</td><td class="where">Battery 2, serials 1268 and subsequent</td><td>Background only, nothing in the diagram depends on it: the BAT 2 relay is just aft of bulkhead 222. It does not name the 30 A BAT 2 breaker.</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="notes">
+    <li><b>Not from an approved document.</b> What happens on an overload or a short circuit (40 A on BAT 2, 80 A on MAIN BUS 2, short-circuit mode) is worked out from the fuse and breaker ratings in Figure 7-11. The POH does not describe these cases.</li>
+    <li><b>Not in the POH.</b> The physical location of the 30 A BAT 2 breaker, and the voltage at which a battery relay drops out.</li>
+    <li><b>Indicative.</b> The voltages shown in the diagram.</li>
+    <li><b>Study aid only, not for operational use.</b> Check the revision status of every document before relying on it. The POH carried in the airplane and its checklists are authoritative.</li>
+  </ul>
+</section>
+
 <footer>Version 2.1, 30 December 2026. Source: Pilot's Operating Handbook SR20, P/N 11934-004, Reissue A / Revision A1, Section 7 pages 7-52 to 7-62, Section 3 pages 3-23 to 3-25, Section 3A pages 3A-11 to 3A-13, and Section 2 (battery 1 current limits). The G1000 annunciator follows the Cirrus Perspective Pilot's Guide and Cockpit Reference Guide (annunciations and alerts): new alerts above the white line, the softkey flashing WARNING or CAUTION until pressed. Voltages shown in the diagram are indicative. This is a study aid; the POH is authoritative.</footer>
 </main>
+<dialog id="history" aria-labelledby="history-title">
+<div class="cardhead"><span id="history-title">Version history</span><button type="button" class="chip tgl" id="history-close">Close</button></div>
+<h3>Version 2.1 <small>30 December 2026</small></h3>
+<ul>
+<li>Failure: 40 A load on BAT 2, which trips the 20 A BAT 2 breaker when BAT 2 feeds the essential buses alone.</li>
+<li>Failure: 80 A on MAIN BUS 2, which blows its 30 A feeder fuse in the MCU.</li>
+<li>Short-circuit mode: short any bus in the breaker panel and see which fuse blows or breaker trips.</li>
+<li>The avionics bus is fed from its 10 A breaker on MAIN BUS 1.</li>
+<li>Wider page, switches on one row, annunciator and failures in a side column, notes in titled paragraphs.</li>
+</ul>
+<h3>Version 2 <small>30 December 2026</small></h3>
+<ul>
+<li>ALT 1 and ALT 2 field supplies drawn from their 5 A panel breakers.</li>
+<li>G1000 annunciator with acknowledge softkey and Alerts Window.</li>
+<li>Failures: BAT 1 low, BAT 2 low and MCU fault (BATT 1), each with an explanation behind the "?".</li>
+<li>Starter, starter relay and START switch; external power receptacle; landing light drawn as a lamp.</li>
+<li>Relays drawn with contact and coil; battery relay coils fed from their own battery.</li>
+<li>BAT 2 moved to the top with its 30 A breaker and its own feed to the 20 A breaker on ESS BUS 1.</li>
+<li>Switches grouped as on the bolster; legend and failures can be hidden.</li>
+</ul>
+<h3>Version 1 <small>28 December 2026</small></h3>
+<ul>
+<li>Interactive schematic redrawn from POH Figure 7-11: sources, MCU buses, fuses and breaker panel buses.</li>
+<li>Switches and failures for both alternators and both batteries, with the CAS messages to expect.</li>
+<li>Running alternators stay on line without a battery; field wires coloured by their source.</li>
+<li>Voltage regulators and regulator failure.</li>
+</ul>
+</dialog>
 <div class="pop" id="fail-pop" role="note" aria-live="polite" hidden></div>
 
 <script>
@@ -875,6 +945,11 @@ svg.addEventListener('click', e => {
 });
 rs.addEventListener('click', () => { SC.mode = false; SC.bus = null; for (const k in S) S[k] = k !== 'start'; for (const k in F) F[k] = false; R.alt1 = R.alt2 = true; RL.bat1 = RL.bat2 = true; update(); });
 pr.appendChild(rs);
+
+const hist = $('history');
+$('history-open').addEventListener('click', () => hist.showModal());
+$('history-close').addEventListener('click', () => hist.close());
+hist.addEventListener('click', e => { if (e.target === hist) hist.close(); });   // click on the backdrop
 
 update();
 const hot = window.claude?.hot;
