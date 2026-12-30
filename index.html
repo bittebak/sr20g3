@@ -179,6 +179,19 @@ footer{font-size:13px;color:var(--muted);max-width:92ch}
 .cb{fill:none;stroke:var(--reset);stroke-width:1.8}
 .cb[data-src="off"]{stroke:var(--off)}
 .sym.fuse[data-blown]{fill:var(--warning);stroke:var(--warning)}
+.routebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 4px 12px}
+.routebar span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+svg[data-route] [data-node]{opacity:.22}
+svg[data-route] [data-node][data-rt]{opacity:1}
+svg[data-route] .wire[data-rt],svg[data-route] .fieldw[data-rt]{stroke:var(--ink)}
+svg[data-route] .flow[data-rt]{display:none}
+svg[data-route] .bar[data-rt],svg[data-route] .src[data-rt],svg[data-route] .cb[data-rt]{stroke:var(--ink);stroke-width:2.5}
+.dhit{fill:transparent;stroke:none}
+svg[data-pickd] [data-diode]{cursor:pointer}
+svg[data-pickd] .dhit{stroke:var(--warning);stroke-dasharray:4 3}
+.sym[data-dfail],.lever[data-dfail]{stroke:var(--warning)}
+.sym[data-dfail="short"]{fill:var(--warning)}
+.dstate{fill:var(--warning);font-weight:600}
 svg[data-pick] [data-bus]{cursor:pointer}
 svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
 .bar[data-short],.bar[data-short][data-src="off"]{fill:var(--warning);stroke:var(--warning)}
@@ -209,7 +222,7 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
 <body>
 <main>
 <header>
-  <p class="eyebrow">PH-CRU · Cirrus SR20 · serial 2023 · Perspective · <button type="button" class="verlink" id="history-open" aria-haspopup="dialog">version 2.1</button></p>
+  <p class="eyebrow">PH-CRU · Cirrus SR20 · serial 2023 · Perspective · <button type="button" class="verlink" id="history-open" aria-haspopup="dialog">version 2.2</button></p>
   <h1>Electrical system</h1>
   <p class="lede">A 28 VDC, negative-ground system with two alternators and two batteries. The Master Control Unit holds three distribution buses, which feed the buses on the circuit breaker panel. Flip a switch or fail a source to see who powers what.</p>
 </header>
@@ -228,6 +241,7 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
   <div class="scroll">
     <svg id="schematic" viewBox="0 0 1232 712" role="img" aria-label="Power flows from ALT 1 and BAT 1 into Main Distribution Bus 1, from ALT 2 into Main Distribution Bus 2, and from both into the Essential Distribution Bus; each distribution bus feeds its own circuit breaker panel buses, and BAT 2 connects to ESS BUS 1."></svg>
   </div>
+  <div class="routebar"><span>Excitation route at start-up</span><button type="button" class="chip tgl" data-route="alt1" aria-pressed="false">ALT 1</button><button type="button" class="chip tgl" data-route="alt2" aria-pressed="false">ALT 2</button></div>
   <div class="cardhead legendhead"><span>Legend and notes</span><button type="button" class="chip tgl" id="legend-toggle" aria-controls="legend-body">Hide</button></div>
   <div id="legend-body">
   <div class="legend" aria-label="Colour shows the power source">
@@ -269,7 +283,7 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
   <div class="cardhead"><span id="fails-title">Failures</span><button type="button" class="chip tgl" id="fails-toggle" aria-controls="fails-body">Hide</button></div>
   <div class="group" id="fails-body">
   <div class="row" id="presets"></div>
-  <p class="small">Click a failure again to restore it. Short circuit: switch it on, then click a bus in the breaker panel.</p>
+  <p class="small">Click a failure again to restore it. Short circuit and diode failure: switch the mode on, then click a bus in the breaker panel or a diode in the MCU.</p>
   </div>
 </section>
 </div>
@@ -358,10 +372,19 @@ svg[data-pick] .body[data-bus]{stroke:var(--warning);stroke-dasharray:4 3}
   </ul>
 </section>
 
-<footer>Version 2.1, 30 December 2026. Source: Pilot's Operating Handbook SR20, P/N 11934-004, Reissue A / Revision A1, Section 7 pages 7-52 to 7-62, Section 3 pages 3-23 to 3-25, Section 3A pages 3A-11 to 3A-13, and Section 2 (battery 1 current limits). The G1000 annunciator follows the Cirrus Perspective Pilot's Guide and Cockpit Reference Guide (annunciations and alerts): new alerts above the white line, the softkey flashing WARNING or CAUTION until pressed. Voltages shown in the diagram are indicative. This is a study aid; the POH is authoritative.</footer>
+<footer>Version 2.2, 30 December 2026. Source: Pilot's Operating Handbook SR20, P/N 11934-004, Reissue A / Revision A1, Section 7 pages 7-52 to 7-62, Section 3 pages 3-23 to 3-25, Section 3A pages 3A-11 to 3A-13, and Section 2 (battery 1 current limits). The G1000 annunciator follows the Cirrus Perspective Pilot's Guide and Cockpit Reference Guide (annunciations and alerts): new alerts above the white line, the softkey flashing WARNING or CAUTION until pressed. Voltages shown in the diagram are indicative. This is a study aid; the POH is authoritative.</footer>
 </main>
 <dialog id="history" aria-labelledby="history-title">
 <div class="cardhead"><span id="history-title">Version history</span><button type="button" class="chip tgl" id="history-close">Close</button></div>
+<h3>Version 2.2 <small>30 December 2026</small></h3>
+<ul>
+<li>Start-up mode: cold airplane, engine stopped, with the POH start sequence step by step.</li>
+<li>Excitation route at start-up: highlights where each alternator gets its field current from.</li>
+<li>Diode failure mode: fail the isolation diode or a feed diode shorted or open.</li>
+<li>Document references with part numbers, revisions and the pages used.</li>
+<li>Version history.</li>
+<li>Corrected the note on switching the batteries off in flight to follow the POH wording.</li>
+</ul>
 <h3>Version 2.1 <small>30 December 2026</small></h3>
 <ul>
 <li>Failure: 40 A load on BAT 2, which trips the 20 A BAT 2 breaker when BAT 2 feeds the essential buses alone.</li>
@@ -395,8 +418,11 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('schematic');
 const S = {bat2:true, bat1:true, alt1:true, alt2:true, av:true, ll:true, start:false};   // switch positions
 const F = {alt1:false, alt2:false, bat1:false, bat2:false, low1:false, low2:false, vr1:false, vr2:false, mcu:false, ovl:false, ovm:false};                             // failed sources
+const E = {run:true, startup:false};   // engine running; start-up mode shows the POH start sequence
 const R = {alt1:true, alt2:true};                                                       // alternators that are running
 
+const DF = {mode:false, iso:'ok', d1:'ok', d2:'ok', d3:'ok'};   // diode failure mode: each diode ok, short (conducts both ways) or open
+const DNAME = {iso:'Isolation diode', d1:'Feed diode from Main Distribution Bus 1', d3:'Feed diode from the BAT 1 relay output', d2:'Feed diode from Main Distribution Bus 2'};
 const SC = {mode:false, bus:null};   // short-circuit mode: pick a breaker panel bus to short
 const BL = {mb2:false};              // 30 A MCU fuse to MAIN BUS 2 blown; a fuse can not be reset
 const TR = {b2:false};               // 20 A BAT 2 breaker tripped; stays out until the overload is cleared
@@ -441,13 +467,18 @@ function fuseH(x, y, label){
   el('rect', {x:x-10, y:y-5, width:20, height:10, rx:4, class:'sym fuse'});
   el('text', {x:x, y:y+19, class:'cap fuseamp', 'text-anchor':'middle'}, label);
 }
-function diodeDown(x, y){
-  el('polygon', {points:`${x-7},${y-6} ${x+7},${y-6} ${x},${y+6}`, class:'sym'});
-  el('line', {x1:x-7, y1:y+6, x2:x+7, y2:y+6, class:'lever'});
+const DLBL = {};
+function diodeDown(x, y, k){
+  el('polygon', {points:`${x-7},${y-6} ${x+7},${y-6} ${x},${y+6}`, class:'sym', 'data-diode':k});
+  el('line', {x1:x-7, y1:y+6, x2:x+7, y2:y+6, class:'lever', 'data-diode':k});
+  el('rect', {x:x-11, y:y-10, width:22, height:20, rx:3, class:'dhit', 'data-diode':k});
+  DLBL[k] = el('text', {x:x+13, y:y+4, class:'cap dstate'});
 }
-function diodeRight(x, y){
-  el('polygon', {points:`${x-6},${y-7} ${x-6},${y+7} ${x+6},${y}`, class:'sym'});
-  el('line', {x1:x+6, y1:y-7, x2:x+6, y2:y+7, class:'lever'});
+function diodeRight(x, y, k){
+  el('polygon', {points:`${x-6},${y-7} ${x-6},${y+7} ${x+6},${y}`, class:'sym', 'data-diode':k});
+  el('line', {x1:x+6, y1:y-7, x2:x+6, y2:y+7, class:'lever', 'data-diode':k});
+  el('rect', {x:x-10, y:y-11, width:20, height:22, rx:3, class:'dhit', 'data-diode':k});
+  DLBL[k] = el('text', {x, y:y+22, class:'cap dstate', 'text-anchor':'middle'});
 }
 const levers = [];
 function contact(key, x, y, horiz){
@@ -514,11 +545,11 @@ fuseV(300, 184, '125 A');
 el('circle', {cx:300, cy:157, r:3, class:'dot'});
 fuseV(858, 150, '80 A');
 fuseH(540, 170, '80 A');
-diodeRight(650, 170);
+diodeRight(650, 170, 'iso');
 el('text', {x:650, y:155, class:'cap', 'text-anchor':'middle'}, 'isolation diode');
-fuseV(512, 250, '50 A'); diodeDown(512, 292);
-fuseV(680, 250, '50 A'); diodeDown(680, 292);
-fuseV(596, 250, '50 A'); diodeDown(596, 292);
+fuseV(512, 250, '50 A'); diodeDown(512, 292, 'd1');
+fuseV(680, 250, '50 A'); diodeDown(680, 292, 'd2');
+fuseV(596, 250, '50 A'); diodeDown(596, 292, 'd3');
 const FUSE = {};
 for (const b of BUSES) if (b.feed) FUSE[b.k] = fuseV(b.x + W/2, b.feed === 'ess' ? 400 : 262, b.fuse);
 relay('ll', 92, 330, false);
@@ -625,8 +656,8 @@ function compute(){
   const sh = k => SC.bus === k || (k === 'mb2' && F.ovm);
   const v = (k, src) => sh(k) ? 'off' : src;
   const was1 = R.alt1 && S.alt1 && !F.alt1, was2 = R.alt2 && S.alt2 && !F.alt2;
-  const a1 = S.alt1 && !F.alt1 && !sh('ac1') && (R.alt1 || s1);               // field from A/C BUS 1
-  const a2 = S.alt2 && !F.alt2 && !sh('es2') && (R.alt2 || s1 || s2 || a1);   // field from ESS BUS 2
+  const a1 = E.run && S.alt1 && !F.alt1 && !sh('ac1') && (R.alt1 || s1);               // field from A/C BUS 1
+  const a2 = E.run && S.alt2 && !F.alt2 && !sh('es2') && (R.alt2 || s1 || s2 || a1);   // field from ESS BUS 2
   R.alt1 = a1; R.alt2 = a2;
   // Each battery relay coil is fed from its own battery (Figure 7-11). While the relay is closed, an alternator
   // holding the bus up also holds the coil, so a low battery stays connected and recharges. Once the relay
@@ -637,9 +668,10 @@ function compute(){
   // MCU distribution fault: ALT 1 works, but its power does not reach BAT 1, which discharges into the loads
   const drain1 = F.mcu && a1 && b1;
   const hi1 = a1 && F.vr1, hi2 = a2 && F.vr2;  // failed regulator: alternator output above 32 V
-  const m1 = a1 ? 'a1' : b1 ? 'b1' : 'off';
+  const dOpen = k => DF[k] === 'open', dShort = k => DF[k] === 'short';
+  let m1 = a1 ? 'a1' : b1 ? 'b1' : 'off';
   // The higher voltage wins: an overvolting ALT 1 pushes through the bus tie and takes Main Distribution Bus 2.
-  const m2 = (a2 && !(hi1 && !hi2)) ? 'a2' : m1;   // via 80 A fuse + isolation diode
+  let m2 = (a2 && !(hi1 && !hi2 && !dOpen('iso'))) ? 'a2' : dOpen('iso') ? 'off' : m1;   // via 80 A fuse + isolation diode
   // Overload: BAT 2 delivers current only when it alone feeds the essential buses. 40 A through its feed is
   // more than the 20 A BAT 2 breaker on ESS BUS 1 carries: it trips and stays out until the overload is cleared.
   const trip = b2r && (sh('es1') || F.ovl && (TR.b2 || (m1 === 'off' && m2 !== 'a2')));   // a short on ESS BUS 1 trips it too
@@ -647,29 +679,40 @@ function compute(){
   const b2 = b2r && !trip;                                      // BAT 2 on line
   // 80 A drawn on the panel MAIN BUS 2 itself is far above its 30 A feeder fuse in the MCU: the fuse blows.
   // A short (or 80 A) on a panel bus is far above its 30 A feeder fuse in the MCU: the fuse blows.
-  const ess = (m1 === 'a1' && m2 === 'a2' && !hi2) ? 'both' : m2 === 'a2' ? 'a2' : m1 !== 'off' ? m1 : b2 ? 'b2' : 'off';
+  const p1 = dOpen('d1') && dOpen('d3') ? 'off' : m1, p2 = dOpen('d2') ? 'off' : m2;   // what reaches the Essential Distribution Bus
+  const ess = (p1 === 'a1' && p2 === 'a2' && !hi2) ? 'both' : p2 === 'a2' ? 'a2' : p1 !== 'off' ? p1 : p2 !== 'off' ? p2 : b2 ? 'b2' : 'off';
+  // A shorted diode conducts both ways, so a bus can be fed backwards through it.
+  let bf1 = null, bf2 = false;
+  if (m1 !== 'a1') {
+    if (dShort('iso') && m2 === 'a2') { m1 = 'a2'; bf1 = 'iso'; }
+    else if ((dShort('d1') || dShort('d3')) && (ess === 'a2' || (ess === 'b2' && m1 === 'off'))) { m1 = ess; bf1 = 'ess'; }
+  }
+  if (m2 === 'off' && dShort('d2') && ess !== 'off') { m2 = ess; bf2 = true; }
+  if (m2 === 'off' && !dOpen('iso') && m1 !== 'off') m2 = m1;
   const altFed = ['a1','a2','both'].includes(ess);
   const feed = {ac1:m1, ac2:m1, m3:m1, es1:ess, es2:ess, mb1:m2, mb2:m2, ne:m2}, bl = {};
   for (const k in feed) bl[k] = sh(k) && (!!BL[k] || feed[k] !== 'off' || (k === 'ac1' && was1) || (k === 'es2' && was2));
   Object.assign(BL, bl);
   const ne = v('ne', m2), avTrip = sh('av') && S.av && v('mb1', m2) !== 'off';
+  // The starter turns the engine when its relay is energised and the BAT 1 relay output has power. Once the engine runs, work the buses out again.
+  if (!E.run && S.start && ne !== 'off' && m1 !== 'off') { E.run = true; return compute(); }
   const st = {
     alt1: a1 ? 'a1' : 'off', w_alt1: a1 ? 'a1' : 'off',
     alt2: a2 ? 'a2' : 'off', w_alt2: a2 ? 'a2' : 'off',
-    bat1: b1 ? 'b1' : 'off', w_bat1: !b1 ? 'off' : a1 && !drain1 ? 'a1' : 'b1', w_bat1b: m1,
+    bat1: b1 ? 'b1' : 'off', w_bat1: !b1 ? 'off' : (m1 === 'a1' || m1 === 'a2') && !drain1 ? m1 : 'b1', w_bat1b: m1,
     f_alt1: v('ac1', m1), g_alt1: S.alt1 ? v('ac1', m1) : 'off', f_alt2: v('es2', ess), g_alt2: S.alt2 ? v('es2', ess) : 'off',   // field supply, before and after the ALT relay
     m1, m2, ess,
-    link: (m2 !== 'a2' && m1 !== 'off') ? m1 : 'off',
-    e1: ((m1 === 'b1' && a2) || (hi2 && !hi1)) ? 'off' : m1,
-    e2: m2,
-    e3: ((m1 === 'b1' && a2) || (hi2 && !hi1)) ? 'off' : m1,   // BAT 1 relay output direct to ESS
+    link: dOpen('iso') ? 'off' : bf1 === 'iso' ? 'a2' : (m2 !== 'a2' && m1 !== 'off' && !bf2) ? m1 : 'off',
+    e1: dOpen('d1') ? 'off' : ((m1 === 'b1' && p2 === 'a2') || (hi2 && !hi1)) ? 'off' : m1,
+    e2: dOpen('d2') ? 'off' : m2,
+    e3: dOpen('d3') ? 'off' : ((m1 === 'b1' && p2 === 'a2') || (hi2 && !hi1)) ? 'off' : m1,   // BAT 1 relay output direct to ESS
     lt: S.ll ? m1 : 'off', ac1:v('ac1', m1), ac2:v('ac2', m1), m3:v('m3', m1), es1:v('es1', ess), es2:v('es2', ess), mb1:v('mb1', m2), mb2:v('mb2', m2), ne,
     av: S.av && !sh('av') ? v('mb1', m2) : 'off', av_in: avTrip ? 'off' : v('mb1', m2),
     c_bat1: F.bat1 ? 'off' : 'b1', c_bat2: F.bat2 ? 'off' : 'b2',   // coil supply: the battery itself, whatever the relay does
     k_start: ne, k_start2: S.start ? ne : 'off', starter: (S.start && ne !== 'off') ? m1 : 'off',
     bat2: b2 ? 'b2' : 'off', w_bat2: !b2 ? 'off' : altFed ? ess : 'b2',
   };
-  return {bl, avTrip, drain1, starter: S.start && ne !== 'off', trip, open:{bat1: sel1 && !b1, bat2: sel2 && !b2r}, a1, a2, b1, b2, m1, m2, ess, altFed, st, hi1, hi2, hiM1: hi1, hiM2: hi1 || hi2, hiEss: hi1 || hi2};
+  return {bf1, bf2, bl, avTrip, drain1, starter: S.start && ne !== 'off', trip, open:{bat1: sel1 && !b1, bat2: sel2 && !b2r}, a1, a2, b1, b2, m1, m2, ess, altFed, st, hi1, hi2, hiM1: hi1, hiM2: hi1 || hi2, hiEss: hi1 || hi2};
 }
 
 function update(){
@@ -686,7 +729,7 @@ function update(){
     const p = (v.key === 'startrelay' ? c.starter : S[v.key] && !c.open[v.key]) ? v.closed : v.open;   // a low battery lets its relay drop out
     v.l.setAttribute('x2', p[0]); v.l.setAttribute('y2', p[1]);
   }
-  sBat1.textContent = F.bat1 ? 'failed' : !S.bat1 ? 'off' : c.open.bat1 ? 'low, off line' : c.drain1 ? 'discharging' : F.low1 ? 'recharging' : c.a1 ? 'charging' : 'discharging';
+  sBat1.textContent = F.bat1 ? 'failed' : !S.bat1 ? 'off' : c.open.bat1 ? 'low, off line' : c.drain1 ? 'discharging' : F.low1 ? 'recharging' : (c.a1 || c.m1 === 'a2') ? 'charging' : 'discharging';
   sBat2.textContent = F.bat2 ? 'failed' : !S.bat2 ? 'off' : c.open.bat2 ? 'low, off line' : c.trip ? 'breaker open' : F.low2 ? 'recharging' : c.altFed ? 'charging' : 'discharging';
   const volts = {a1:'≈ 28 V', a2:'≈ 28.75 V', both:'≈ 28 V', b1:'≈ 24 V, falling', b2:'≈ 24 V, falling', off:'0 V'};
   vM1.textContent = 'M1 ' + (c.hiM1 ? '> 32 V' : volts[c.m1]);
@@ -697,6 +740,21 @@ function update(){
 
   // what is happening
   const L = [];
+  $('eng-state').textContent = 'Ignition key · engine ' + (E.run ? 'running' : 'stopped');
+  $('startup-toggle').setAttribute('aria-pressed', E.startup);
+  if (E.startup) {
+    const steps = [
+      ['Bat Master Switches ON, check volts: switch BAT 2 and BAT 1 on.', S.bat1 && S.bat2, 'With only BAT 2 on, only ESS BUS 1 and ESS BUS 2 should be live. BAT 1 then powers the distribution buses. Leave AVIONICS off for the start.'],
+      ['Ignition switch to START.', E.run, 'The START switch only energises the starter relay, through the STARTER breaker on the NON ESS BUS. The starter motor takes its current from the BAT 1 relay output, ahead of the 125 A fuse.'],
+      ['Release START after the engine starts.', !S.start, 'The engine is running. START ENGAGED stays on until the key is released.'],
+      ['Alt Master Switches ON: switch ALT 1 and ALT 2 on.', S.alt1 && S.alt2, 'Each alternator gets its field through its 5 A breaker and takes over its bus from the battery. Use the excitation route buttons under the diagram to see the path.'],
+      ['Avionics Power Switch ON.', S.av, 'The AVIONICS BUS is fed from MAIN BUS 1 through the 10 A AVIONICS breaker.'],
+    ];
+    const i = steps.findIndex(x => !x[1]);
+    L.push(i < 0 ? 'Start-up complete (POH Section 4, Starting Engine, pages 4-10 to 4-12): both batteries and both alternators are on line and the avionics are powered. Check the ammeter: the batteries should be charging. Press Start-up mode again to leave it.'
+      : 'Start-up mode (POH Section 4, Starting Engine, pages 4-10 to 4-12), step ' + (i + 1) + ' of ' + steps.length + ': ' + steps[i][0] + ' ' + steps[i][2]);
+  }
+  if (!E.run && (S.alt1 || S.alt2)) L.push('The engine is not running, so the alternators deliver no power whatever their switches say.');
   if (c.hi1) L.push('The ALT 1 voltage regulator has failed: ALT 1 output is no longer held at 28 V. The excess voltage reaches Main Distribution Bus 1, passes the isolation diode to Main Distribution Bus 2 and reaches the essential buses.');
   if (c.hi2) L.push('The ALT 2 voltage regulator has failed: ALT 2 output is no longer held at 28.75 V. The excess voltage reaches Main Distribution Bus 2 and the essential buses.' + (c.hi1 ? '' : ' The isolation diode keeps it off Main Distribution Bus 1.'));
   if (c.hi1 || c.hi2) L.push('The batteries on line are being overcharged. Switching the affected alternator off removes the overvoltage.');
@@ -707,6 +765,44 @@ function update(){
   cbBat2.toggleAttribute('data-trip', c.trip);
   for (const k in c.bl) FUSE[k].toggleAttribute('data-blown', c.bl[k]);
   cbAv.toggleAttribute('data-trip', c.avTrip);
+  svg.toggleAttribute('data-pickd', DF.mode);
+  svg.querySelectorAll('[data-diode]').forEach(e => { const st = DF[e.dataset.diode]; if (st === 'ok') delete e.dataset.dfail; else e.dataset.dfail = st; });
+  for (const k in DLBL) DLBL[k].textContent = DF[k] === 'short' ? 'shorted' : DF[k] === 'open' ? 'open' : '';
+  const dfb = $('df-toggle'), dfN = Object.keys(DNAME).filter(k => DF[k] !== 'ok');
+  if (dfb) { dfb.setAttribute('aria-pressed', DF.mode); dfb.lastChild.textContent = dfN.length ? (dfN.length === 1 ? '1 diode failed' : dfN.length + ' diodes failed') : DF.mode ? 'Diode failure: pick a diode' : 'Fail a diode'; }
+  if (DF.mode && !dfN.length) L.push('Diode failure mode: click a diode in the Master Control Unit. First click: shorted (conducts both ways). Second click: open (conducts neither way). Third click: restored.');
+  for (const k of dfN) {
+    let t = DNAME[k] + (DF[k] === 'short' ? ' shorted: it now conducts both ways. ' : ' open: it conducts neither way. ');
+    if (k === 'iso' && DF[k] === 'short') t += c.bf1 === 'iso' ? 'ALT 2 now feeds Main Distribution Bus 1 as well, so the 40 A alternator carries the whole airplane' + (c.b1 ? ' and charges BAT 1' : '') + '. Expect it to be overloaded.' : 'Nothing changes now: it only shows when ALT 2 is running and ALT 1 is not.';
+    if (k === 'iso' && DF[k] === 'open') t += c.m2 === 'a2' ? 'Nothing changes while ALT 2 carries Main Distribution Bus 2. If ALT 2 drops off line, Bus 1 can no longer back it up.' : c.m2 === 'off' ? 'Main Distribution Bus 1 can no longer back up Bus 2: with ALT 2 off line, Main Distribution Bus 2 and MAIN BUS 1, MAIN BUS 2, NON ESS BUS and the AVIONICS BUS are dead.' : 'Main Distribution Bus 2 is being fed backwards from the Essential Distribution Bus.';
+    if (k !== 'iso' && DF[k] === 'short') t += (k === 'd2' ? (c.bf2 ? 'The Essential Distribution Bus feeds Main Distribution Bus 2 backwards through it.' : 'Nothing changes now: it only shows when Main Distribution Bus 2 has no other feed.') : (c.bf1 === 'ess' ? (c.ess === 'b2' ? 'BAT 2 feeds Main Distribution Bus 1 backwards through it, so buses that should be dead on BAT 2 alone are live. This is what the ground check in POH Section 7 looks for: with only BAT 2 on, anything powered besides ESS BUS 1 and ESS BUS 2 indicates a failed diode.' : 'ALT 2 feeds Main Distribution Bus 1 backwards through it.') : 'Nothing changes now: it shows when the essential buses are fed from ALT 2 or BAT 2 and Main Distribution Bus 1 is not.'));
+    if (k !== 'iso' && DF[k] === 'open') t += 'That feed to the Essential Distribution Bus is lost. ' + (c.ess === 'off' ? 'No other feed is available: the essential buses are dead.' : c.ess === 'b2' ? 'No other feed from the MCU is left, so BAT 2 carries the essential buses.' : 'The remaining feeds carry the essential buses.');
+    L.push(t);
+  }
+  // Excitation route at start-up: where the field current comes from before the alternator itself delivers power.
+  // The field supply always comes off a bus (Figure 7-11): A/C BUS 1 for ALT 1, ESS BUS 2 for ALT 2.
+  let rt = null, rtText = '';
+  if (UI.route === 'alt1') {
+    const tail = ' → Main Distribution Bus 1 → 30 A fuse → A/C BUS 1 → 5 A ALT 1 breaker → ALT 1 relay (ALT 1 switch) → voltage regulator → ALT 1 field.';
+    if (SC.bus === 'ac1') rtText = 'ALT 1 has no excitation route: A/C BUS 1, which holds its field breaker, is shorted.';
+    else if (c.b1) { rt = ['bat1','w_bat1','w_bat1b','m1','ac1','f_alt1','g_alt1','alt1']; rtText = 'ALT 1 excitation at start-up: BAT 1 → BAT 1 relay → 125 A fuse' + tail + ' Only BAT 1 can do this: ALT 2 and BAT 2 can not reach Main Distribution Bus 1.'; }
+    else rtText = 'ALT 1 has no excitation route at start-up: BAT 1 is not on line, and neither ALT 2 nor BAT 2 can reach Main Distribution Bus 1, which feeds A/C BUS 1.';
+    if (c.a1) rtText += ' ALT 1 is running now: it holds Main Distribution Bus 1 up itself, so its field keeps coming from A/C BUS 1 without the battery.';
+  }
+  if (UI.route === 'alt2') {
+    const tail = ' → Essential Distribution Bus → 30 A fuse → ESS BUS 2 → 5 A ALT 2 breaker → ALT 2 relay (ALT 2 switch) → voltage regulator → ALT 2 field.';
+    const end = ['ess','es2','f_alt2','g_alt2','alt2'];
+    if (SC.bus === 'es2') rtText = 'ALT 2 has no excitation route: ESS BUS 2, which holds its field breaker, is shorted.';
+    else if (c.a1) { rt = ['alt1','w_alt1','m1','e1','e3',...end]; rtText = 'ALT 2 excitation at start-up, with ALT 1 running: ALT 1 → 100 A fuse → Main Distribution Bus 1 → 50 A fuse and diode' + tail; }
+    else if (c.b1) { rt = ['bat1','w_bat1','w_bat1b','m1','e1','e3',...end]; rtText = 'ALT 2 excitation at start-up from BAT 1: BAT 1 → BAT 1 relay → 50 A fuse and diode (directly, and through Main Distribution Bus 1)' + tail; }
+    else if (c.b2) { rt = ['bat2','w_bat2','es1',...end]; rtText = 'ALT 2 excitation at start-up from BAT 2: BAT 2 → 30 A breaker → BAT 2 relay → 20 A BAT 2 breaker → ESS BUS 1 → 30 A fuse, upward' + tail; }
+    else rtText = 'ALT 2 has no excitation route at start-up: neither a battery nor ALT 1 is feeding ESS BUS 2.';
+    if (c.a2) rtText += ' ALT 2 is running now: it holds the essential buses up itself through Main Distribution Bus 2, so its field keeps coming from ESS BUS 2.';
+  }
+  svg.toggleAttribute('data-route', !!UI.route);
+  svg.querySelectorAll('[data-node]').forEach(e => e.toggleAttribute('data-rt', !!rt && rt.includes(e.dataset.node)));
+  document.querySelectorAll('.routebar [data-route]').forEach(b => b.setAttribute('aria-pressed', b.dataset.route === UI.route));
+  if (rtText) L.push(rtText);
   svg.toggleAttribute('data-pick', SC.mode);
   svg.querySelectorAll('[data-bus]').forEach(e => e.toggleAttribute('data-short', e.dataset.bus === SC.bus));
   const scb = $('sc-toggle');
@@ -792,7 +888,7 @@ function update(){
   else p = 'None. All master switches on is the normal configuration for flight.';
   document.getElementById('proc').textContent = p;
 
-  document.querySelectorAll('#switches button').forEach(b => {
+  document.querySelectorAll('#switches button.rocker').forEach(b => {
     b.setAttribute('aria-pressed', S[b.dataset.k]);
     b.lastElementChild.textContent = S[b.dataset.k] ? 'ON' : 'OFF';
   });
@@ -882,7 +978,19 @@ for (const [title, keys] of SWGROUPS) {
     b.addEventListener('click', () => { S[k] = !S[k]; update(); });
     row.appendChild(b);
   }
+  if (title === 'Ignition key') g.firstChild.id = 'eng-state';
   sw.appendChild(g);
+}
+{
+  const g = mk('div', 'group'), row = mk('div', 'row'), b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.id = 'startup-toggle'; b.textContent = 'Start-up mode';
+  b.title = 'Start from a cold airplane: all switches off and the engine stopped. The page then walks through the POH start sequence.';
+  b.addEventListener('click', () => {
+    E.startup = !E.startup;
+    if (E.startup) { for (const k in S) S[k] = false; E.run = false; R.alt1 = R.alt2 = false; }
+    update();
+  });
+  row.appendChild(b); g.append(mk('span', '', 'Scenario'), row); sw.appendChild(g);
 }
 // one icon per kind of failure: alternator, battery failed, battery low, voltage regulator, MCU
 const BATT = '<rect x="2" y="6" width="14" height="9" rx="1.5"/><path d="M18 9v3"/>';
@@ -938,14 +1046,25 @@ scb.type = 'button'; scb.className = 'chip'; scb.id = 'sc-toggle'; scb.innerHTML
 scb.title = 'Short-circuit mode. Switch it on, then click a bus in the circuit breaker panel to short it. Its feeder fuse in the MCU blows (for the AVIONICS BUS: the 10 A AVIONICS breaker trips) and the bus is dead.';
 scb.addEventListener('click', () => { SC.mode = !SC.mode; if (!SC.mode) SC.bus = null; update(); });
 const scw = mk('div', 'fail'); scw.appendChild(scb); pr.appendChild(scw);
+const dfb = document.createElement('button');
+dfb.type = 'button'; dfb.className = 'chip'; dfb.id = 'df-toggle'; dfb.innerHTML = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h4M14 10h4M6 5v10l8-5zM14 5v10"/></svg><span></span>';
+dfb.title = 'Diode failure mode. Switch it on, then click a diode in the Master Control Unit: once for shorted, twice for open, a third time to restore it.';
+dfb.addEventListener('click', () => { DF.mode = !DF.mode; if (!DF.mode) for (const k in DNAME) DF[k] = 'ok'; update(); });
+const dfw = mk('div', 'fail'); dfw.appendChild(dfb); pr.appendChild(dfw);
+svg.addEventListener('click', e => {
+  const t = e.target.closest('[data-diode]');
+  if (!DF.mode || !t) return;
+  const k = t.dataset.diode; DF[k] = DF[k] === 'ok' ? 'short' : DF[k] === 'short' ? 'open' : 'ok'; update();
+});
 svg.addEventListener('click', e => {
   const t = e.target.closest('[data-bus]');
   if (!SC.mode || !t) return;
   SC.bus = SC.bus === t.dataset.bus ? null : t.dataset.bus; update();
 });
-rs.addEventListener('click', () => { SC.mode = false; SC.bus = null; for (const k in S) S[k] = k !== 'start'; for (const k in F) F[k] = false; R.alt1 = R.alt2 = true; RL.bat1 = RL.bat2 = true; update(); });
+rs.addEventListener('click', () => { E.run = true; E.startup = false; DF.mode = false; for (const k in DNAME) DF[k] = 'ok'; SC.mode = false; SC.bus = null; UI.route = null; for (const k in S) S[k] = k !== 'start'; for (const k in F) F[k] = false; R.alt1 = R.alt2 = true; RL.bat1 = RL.bat2 = true; update(); });
 pr.appendChild(rs);
 
+document.querySelectorAll('.routebar [data-route]').forEach(b => b.addEventListener('click', () => { UI.route = UI.route === b.dataset.route ? null : b.dataset.route; update(); }));
 const hist = $('history');
 $('history-open').addEventListener('click', () => hist.showModal());
 $('history-close').addEventListener('click', () => hist.close());
@@ -953,8 +1072,8 @@ hist.addEventListener('click', e => { if (e.target === hist) hist.close(); });  
 
 update();
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({S, F, R, RL, SC, BL, TR}));
-hot?.ready?.(d => { if (d?.S) { Object.assign(S, d.S); Object.assign(F, d.F || {}); Object.assign(R, d.R || {}); Object.assign(RL, d.RL || {}); Object.assign(SC, d.SC || {}); Object.assign(BL, d.BL || {}); Object.assign(TR, d.TR || {}); update(); } });
+hot?.snapshot(() => ({S, F, R, RL, SC, BL, TR, DF, E}));
+hot?.ready?.(d => { if (d?.S) { Object.assign(S, d.S); Object.assign(F, d.F || {}); Object.assign(R, d.R || {}); Object.assign(RL, d.RL || {}); Object.assign(SC, d.SC || {}); Object.assign(DF, d.DF || {}); Object.assign(E, d.E || {}); Object.assign(BL, d.BL || {}); Object.assign(TR, d.TR || {}); update(); } });
 </script>
 </body>
 </html>
